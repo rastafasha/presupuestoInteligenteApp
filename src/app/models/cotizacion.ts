@@ -26,6 +26,7 @@ export interface Cotizacion {
   
   estado: 'pendiente_analisis' | 'listo_para_enviar' | 'enviado';
   fechaSolicitud?: Date;
+  usuarioId?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }

@@ -4,5 +4,6 @@ export interface Cliente {
   empresa: string;
   telefono?: string;
   correo?: string;
+  usuarioId?: string;
   fechaRegistro?: Date;
 }

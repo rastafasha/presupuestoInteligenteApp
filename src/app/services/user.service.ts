@@ -9,7 +9,7 @@ import { CargarUsuario } from '../auth/interfaces/cargar-usuarios.interface';
 import {tap, map, catchError} from 'rxjs/operators';
 import { Observable, of } from 'rxjs';
 import { Router } from '@angular/router';
-import { User } from '../models/user';
+import { ConfigCorreo, User } from '../models/user';
 
 declare const gapi: any;
 
@@ -115,20 +115,16 @@ export class UserService {
       )
   }
 
-  getAllEditors()  {
-    const url = `${base_url}/usuarios/editores`;
-    return this.http.get<any>(url, this.headers)
-      .pipe(
-        map((resp:{ok: boolean, editores: User}) => resp.editores)
-      )
-  }
-
 
   deleteById(usuario: User){
     const url = `${base_url}/usuarios/delete/${usuario}`;
     return this.http.delete(url, this.headers)
   }
 
+
+  actualizarConfigCorreo(data: ConfigCorreo){
+    return this.http.put(`${base_url}/usuarios/config-correo`, data, this.headers);
+  }
 
   editarRole(usuario: User){
     return this.http.put(`${base_url}/usuarios/editarRole/${usuario.uid}`, usuario, this.headers);

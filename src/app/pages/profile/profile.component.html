@@ -1,0 +1,313 @@
+<!-- =======| Main |======= -->
+<div class="container animated fadeInUp" id="main" class="main" role="main" name="profile">
+
+    <div class="col-xs-12">
+        <div class="leftside">
+            <!-- Page Title -->
+            <div class="pagetitle">
+                <h1><i class="bx bxs-user-account"></i> Mi Perfil </h1>
+                <nav>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a routerLink="/"><i class="fa fa-home"></i> Inicio</a></li>
+                        <li class="breadcrumb-item active">Mi Perfil</li>
+                    </ol>
+                </nav>
+            </div>
+            <!-- End Page Title -->
+            <div class="buton">
+                <button class="btn btn-outline-danger pull-right" href="javascript:void(0)"
+                    (click)="goBack()">Volver</button>
+            </div>
+        </div>
+
+        <div class="clear"></div>
+
+        <section class="section profile">
+            <div class="row">
+                <div class="col-xs-12 cols-sm-12 col-md-4 col-xl-4">
+
+                    <div class="card">
+                        <div class="card-body profile-card pt-4  fichasmall">
+
+                            <div *ngIf="profileSeleccionado ">
+                                <img [src]="profile.img | imagenPipe: 'profiles'" [alt]="user.username"
+                                    class="rounded-circle">
+                            </div>
+                            <div class="inffichasmall">
+                                <h2>{{user.username}}</h2>
+                                <p>{{user.email}}</p>
+
+                                <span class="badge bg-dark-light" *ngIf="user.role === 'SUPERADMIN'">SuperAdmin</span>
+                                <span class="badge bg-primary" *ngIf="user.role === 'ADMIN'">Admin</span>
+                                <span class="badge bg-success" *ngIf="user.role === 'PARTNER'">PARTNER</span>
+                                <span class="badge bg-success" *ngIf="user.role === 'MEMBER'">Miembro</span>
+                                <span class="badge bg-secondary" *ngIf="user.role === 'USER'">Invitado</span>
+                            </div>
+
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-xs-12 col-sm-12 col-md-8 col-xl-8">
+
+                    <div class="card">
+                        <div class="card-body pt-3">
+                            <!-- Bordered Tabs -->
+                            <ul class="nav nav-tabs nav-tabs-bordered">
+                                <li class="nav-item">
+                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#perfil">Mi
+                                        perfil</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link " data-bs-toggle="tab" data-bs-target="#confCorreo">Conf Correo</button>
+                                </li>
+                                <!-- <li class="nav-item">
+                                    <button class="nav-link "
+                                        *ngIf="usuario.role === 'PARTNER'|| usuario.role === 'SUPERADMIN' || usuario.role === 'ADMIN'"
+                                        data-bs-toggle="tab" data-bs-target="#blogs">Mis Blogs Creados</button>
+                                </li>  -->
+                                <!-- <li class="nav-item">
+                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#profile-change-password">CambiarContraseña</button>
+                                </li> -->
+
+                            </ul>
+                            <div class="tab-content pt-2">
+
+                                <div class="tab-pane fade show active perfil" id="perfil">
+
+
+                                    <form class="form-horizontal form-material" (ngSubmit)="guardarPerfil()"
+                                        [formGroup]="perfilForm">
+                                        <div class="row">
+
+
+                                            <div class="col-xs-12 col-sm-6 col-md-8">
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label>Nombres <span class="required">*</span></label>
+                                                    <input type="text" formControlName="first_name" class="form-control"
+                                                        required>
+
+                                                </div>
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label>Apellidos <span class="required">*</span></label>
+                                                    <input type="text" formControlName="last_name" class="form-control"
+                                                        required>
+
+                                                </div>
+
+
+                                                <!-- <div class="col-xs-12 col-md-6 ">
+                                                    <label>Pais<span class="required">*</span></label>
+                                                    <div class="input-group">
+                                                        <select class="form-control" formControlName="pais">
+                                                            <option value="">Seleccione</option>
+                                                            <option *ngFor="let data of paises" [value]="data._id">
+                                                                {{data.pais}}
+                                                            </option>
+                                                        </select>
+                                                    </div>
+                                                </div> -->
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label for="exampleInputEmail1">Estado</label>
+                                                    <input type="text" formControlName="estado" class="form-control">
+                                                </div>
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label for="exampleInputEmail1">Ciudad</label>
+                                                    <input type="text" formControlName="ciudad" class="form-control">
+                                                </div>
+
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label for="exampleInputEmail1">Teléfonos Principal <span
+                                                            class="required">*</span></label>
+                                                    <input type="text" formControlName="telhome" class="form-control"
+                                                        required>
+
+                                                </div>
+                                                <div class="col-xs-12 col-md-6">
+                                                    <label for="exampleInputEmail1">Teléfonos Móvil </label>
+                                                    <input type="text" formControlName="telmovil" class="form-control">
+
+                                                </div>
+                                                <div class="clear"></div>
+                                                <!----//-->
+                                                <div class="col-xs-12">
+                                                    <div>
+                                                        <h4>Redes Sociales</h4>
+                                                    </div>
+                                                    <div class="clear"></div>
+                                                    <div class="redes">
+                                                        <div class="col-xs-12 col-md-6">
+                                                            <label for="facebook" class="col-xs-12 col-form-label">
+                                                                <i class="bi bi-facebook"></i> Facebook</label>
+                                                            <div class="col-11">
+                                                                <input type="text" class="form-control"
+                                                                    formControlName="facebook"
+                                                                    placeholder="@nombredeusuario">
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-xs-12 col-md-6">
+                                                            <label for="instagram" class="col-xs-12 col-form-label">
+                                                                <i class="bi bi-instagram"></i> Instagram</label>
+                                                            <div class="col-11">
+                                                                <input type="text" class="form-control"
+                                                                    formControlName="instagram"
+                                                                    placeholder="@nombredeusuario">
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                                
+
+                                            </div>
+
+
+                                        </div>
+
+                                        <input type="hidden" formControlName="id">
+                                        <button class="btn btn-outline-success waves-effect waves-light m-r-10"
+                                            type="submit" (click)="guardarPerfil()">Guardar</button>
+
+
+                                    </form>
+
+
+                                </div>
+                                <div class="tab-pane fade show confCorreo" id="confCorreo">
+                                    <!-- 🌟 CONFIGURACIÓN DE CORREO OPERATIVO PARA COTIZACIONES -->
+                                                <div class="card shadow-sm mt-4">
+                                                    <div
+                                                        class="card-header bg-white d-flex justify-content-between align-items-center">
+                                                        <h5 class="mb-0">
+                                                            <i class="fa fa-envelope text-primary me-2"></i>Correo
+                                                            Operativo (Cotizaciones Automáticas)
+                                                        </h5>
+                                                        <span class="badge"
+                                                            [ngClass]="correoForm?.get('activo')?.value ? 'bg-success' : 'bg-secondary'">
+                                                            {{ correoForm?.get('activo')?.value ? 'Escuchando Bandeja' :
+                                                            'Inactivo' }}
+                                                        </span>
+                                                    </div>
+
+                                                    <div class="card-body">
+                                                        <p class="text-muted small mb-3">
+                                                            Este correo se usará únicamente para detectar solicitudes de
+                                                            presupuesto y enviar propuestas a tus clientes.
+                                                            <strong>No afecta tu correo de inicio de sesión ({{
+                                                                user.email }}).</strong>
+                                                        </p>
+
+                                                        <form [formGroup]="correoForm" (ngSubmit)="guardarConfigCorreo()">
+                                                            <div class="row g-3">
+                                                                <!-- Switch Activar / Desactivar -->
+                                                                <div class="col-12">
+                                                                    <div class="form-check form-switch">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            id="switchCorreoActivo"
+                                                                            formControlName="activo">
+                                                                        <label class="form-check-label fw-bold"
+                                                                            for="switchCorreoActivo">
+                                                                            Activar lectura automática de presupuestos
+                                                                            en este correo
+                                                                        </label>
+                                                                    </div>
+                                                                </div>
+
+                                                                <!-- Correo Operativo -->
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Correo Comercial (Gmail)
+                                                                        *</label>
+                                                                    <input type="email" class="form-control"
+                                                                        formControlName="emailOperativo"
+                                                                        placeholder="ventas@tuempresa.com">
+                                                                </div>
+
+                                                                <!-- Contraseña de Aplicación -->
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Contraseña de Aplicación
+                                                                        (16 letras)</label>
+                                                                    <input type="password" class="form-control"
+                                                                        formControlName="appPassword"
+                                                                        placeholder="•••• •••• •••• ••••">
+                                                                    <small class="text-muted">Déjalo en blanco si ya la
+                                                                        guardaste y no deseas cambiarla.</small>
+                                                                </div>
+
+                                                                <!-- Servidor IMAP (Opcional / Avanzado) -->
+                                                                <div class="col-md-8">
+                                                                    <label class="form-label">Servidor IMAP</label>
+                                                                    <input type="text" class="form-control"
+                                                                        formControlName="hostImap">
+                                                                </div>
+
+                                                                <div class="col-md-4">
+                                                                    <label class="form-label">Puerto IMAP</label>
+                                                                    <input type="number" class="form-control"
+                                                                        formControlName="puertoImap">
+                                                                </div>
+
+                                                                <div class="col-12 mt-3">
+                                                                    <button type="submit" class="btn btn-primary"
+                                                                        [disabled]="correoForm.invalid">
+                                                                        Guardar Configuración de Correo
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                </div>
+                                <div class="tab-pane fade show  profile-change-password" id="profile-change-password">
+                                    <!-- Change Password Form -->
+                                    <!-- <form [formGroup]="passwordForm" (ngSubmit)="cambiarPassword()">
+                                        <div class="row mb-3">
+                                            <h3>Cambiar contraseña</h3>
+                                            <p>La contraseña será cambiada al usuario <span> <b>{{userprofile.username}}</b></span>
+                                            </p>
+                                        </div>
+                                        <div class="row mb-3">
+                                            <label for="currentPassword" class="col-md-4 col-lg-3 col-form-label">Email <span class="required">*</span></label>
+                                            <div class="col-md-8 col-lg-9">
+                                                <input name="email" type="email" class="form-control" formControlName="email" id="email" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mb-3">
+                                            <label for="password" class="col-md-4 col-lg-3 col-form-label">Nueva Contraseña</label>
+                                            <div class="col-md-8 col-lg-9">
+                                                <input name="password" type="password" class="form-control" autocomplete="false" id="password" formControlName="password" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mb-3">
+                                            <label for="password2" class="col-md-4 col-lg-3 col-form-label">Reingresar Contraseña</label>
+                                            <div class="col-md-8 col-lg-9">
+                                                <input name="password2" type="password" class="form-control" autocomplete="false" id="password2" formControlName="password2" required>
+                                            </div>
+                                        </div>
+                                        <p *ngIf="passwordNoValido()">* El password deben ser iguales </p>
+                                        <div class="text-center">
+                                            <input type="hidden" formControlName="id">
+                                            <button class="btn btn-outline-success waves-effect waves-light m-r-10" type="submit">Cambiar Contraseña</button>
+                                        </div>
+                                    </form> -->
+                                    <!-- End Change Password Form -->
+                                </div>
+
+                            </div>
+                            <!-- End Bordered Tabs -->
+
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </div>
+
+</div>
+
+<!--/main-->

@@ -4,7 +4,8 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, catchError, map, Observable, of, tap } from 'rxjs';
 import { RegisterForm } from '../auth/interfaces/register-form.interface';
 import { environment } from 'src/environments/environment';
-import { User } from '../models/user';
+import { ConfigCorreo, User } from '../models/user';
+import { SocketService } from './socket.service';
 
 const baseUrl = environment.apiUrl;
 
@@ -22,9 +23,10 @@ export class AuthService {
 
   constructor(
     private router: Router,
-    public http: HttpClient
+    public http: HttpClient,
+    private socketService: SocketService // 👈 Inyectamos SocketService
   ) {
-    this.getLocalStorage();//devuelve el usuario logueado
+    this.getLocalStorage();
   }
 
   get token(): string {
@@ -50,13 +52,12 @@ export class AuthService {
   guardarLocalStorage(token: string, userData: any) {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
-    this.getLocalStorage();  // Populate service state and emit
+    this.getLocalStorage();
   }
 
   getLocalStorage(): User | null {
     const authStr = localStorage.getItem('estaAutenticado');
     this.estaAutenticado = authStr === 'true';
-
 
     const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
@@ -64,19 +65,24 @@ export class AuthService {
     if (token && userStr) {
       try {
         const userData = JSON.parse(userStr);
-        // Create User instance from parsed data (match JSON shape)
         this.usuario = new User(
           userData.username || '',
           userData.email || '',
           userData.terminos || false,
-          undefined,  // password not stored
+          undefined,
           userData.google || false,
           userData.role,
           userData.uid,
+          userData.configCorreo, // 🌟 Hidratamos la configuración de correo
           userData.createdAt ? new Date(userData.createdAt) : undefined,
           userData.updatedAt ? new Date(userData.updatedAt) : undefined
         );
         this.currentUserSubject.next(this.usuario);
+
+        // 🌟 Conectamos automáticamente a la sala privada de Socket.io
+        if (this.usuario.uid) {
+          this.socketService.conectarSalaUsuario(this.usuario.uid);
+        }
       } catch (e) {
         console.error('Error parsing user from localStorage:', e);
         this.usuario = null;
@@ -105,14 +111,15 @@ export class AuthService {
   }
 
   logout() {
+    this.socketService.limpiarUsuario(); // 🌟 Limpiamos la sala privada
     this.currentUserSubject.next(null);
-    this.refresh();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('estaAutenticado');
     localStorage.removeItem('cart');
     this.usuario = null;
     this.estaAutenticado = false;
+    this.refresh();
     this.router.navigateByUrl('./login');
   }
 
@@ -130,14 +137,7 @@ crearUsuario(formData: RegisterForm){
     )
   }
 
-  crearEditor(formData: RegisterForm){
-      return this.http.post(`${baseUrl}/usuarios/crearEditor`, formData)
-      .pipe(
-        tap((resp: any) => {
-          this.guardarLocalStorage(resp.token, resp.user);
-        })
-      )
-    }
+  
 
   closeMenu() {
     var menuLateral = document.getElementsByClassName("sidebar");
@@ -160,36 +160,47 @@ crearUsuario(formData: RegisterForm){
       }
     }).pipe(
       map((resp: any) => {
-        const { username, email, google, role, uid } = resp.usuario;
+        const { username, email, google, role, uid, configCorreo } = resp.usuario;
 
-        this.usuario = new User(username, email, !!google, undefined, !!google, role, uid);
-        this.guardarLocalStorage(resp.token, resp.user);
+        this.usuario = new User(username, email, !!google, undefined, !!google, role, uid, configCorreo);
+        this.guardarLocalStorage(resp.token, resp.usuario);
         return true;
       }),
       catchError(error => of(false))
     );
   }
+  actualizarConfigCorreo(data: ConfigCorreo): Observable<any> {
+    return this.http.put(`${baseUrl}/usuarios/config-correo`, data, this.headers)
+      .pipe(
+        tap((resp: any) => {
+          if (resp.ok && resp.usuario) {
+            // Actualizamos el usuario en localStorage conservando el token actual
+            this.guardarLocalStorage(this.token, resp.usuario);
+          }
+        })
+      );
+  }
 
   set_recovery_token(email): Observable<any> {
 
-    const url = `${baseUrl}/usuarios/user_token/set/${email}`;
+    const url = `${baseUrl}/auth/user_token/set/${email}`;
     return this.http.get<any>(url, this.headers)
   }
 
 
   verify_token(email, codigo): Observable<any> {
-    const url = `${baseUrl}/usuarios/user_verify/token/${email}/${codigo}`;
+    const url = `${baseUrl}/auth/user_verify/token/${email}/${codigo}`;
     return this.http.get<any>(url, this.headers)
   }
 
   change_password(email, data): Observable<any> {
     debugger
-    const url = `${baseUrl}/usuarios/user_password/change/${email}/${data}`;
+    const url = `${baseUrl}/auth/user_password/change/${email}/${data}`;
     return this.http.put<any>(url, this.headers)
   }
   forgotPassword(data): Observable<any> {
     debugger
-    const url = `${baseUrl}/usuarios/user_password/change/${data}`;
+    const url = `${baseUrl}/auth/user_password/change/${data}`;
     return this.http.put<any>(url, this.headers)
   }
 

@@ -35,7 +35,10 @@ export class ClienteService {
    * GET: /api/clientes
    */
   obtenerClientes(): Observable<{ total: number; clientes: Cliente[] }> {
-    return this.http.get<{ ok: boolean; total: number; clientes: Cliente[] }>(this.baseUrlapi).pipe(
+    return this.http.get<{ ok: boolean; total: number; clientes: Cliente[] }>(
+      this.baseUrlapi,
+      this.headers // 👈 Agregado aquí
+    ).pipe(
       map(response => ({
         total: response.total,
         clientes: response.clientes
@@ -48,7 +51,10 @@ export class ClienteService {
    * GET: /api/clientes/:id
    */
   obtenerClientePorId(id: string): Observable<Cliente> {
-    return this.http.get<{ ok: boolean; cliente: Cliente }>(`${this.baseUrlapi}/${id}`).pipe(
+    return this.http.get<{ ok: boolean; cliente: Cliente }>(
+      `${this.baseUrlapi}/${id}`,
+      this.headers // 👈 Agregado aquí
+    ).pipe(
       map(response => response.cliente)
     );
   }

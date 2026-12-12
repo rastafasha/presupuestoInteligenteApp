@@ -13,22 +13,20 @@ import { PieChart2Component } from './charts/pie-chart2/pie-chart2.component';
 import { ProjectitemComponent } from './projectitem/projectitem.component';
 import { ConfModule } from '../pages/conf/conf.module';
 import { SharedModule } from '../shared/shared.module';
-import { ConfigAlertasComponent } from './config-alertas/config-alertas.component';
 
 @NgModule({ declarations: [
         UsuariosRecientesComponent,
         LineChartComponent,
         PieChart2Component,
         ProjectitemComponent,
-        // BarChartComponent,
     ],
     exports: [
         UsuariosRecientesComponent,
         LineChartComponent,
         PieChart2Component,
         ProjectitemComponent,
-        // BarChartComponent,
-    ], imports: [
+    ], 
+    imports: [
         CommonModule,
         RouterModule,
         ReactiveFormsModule,

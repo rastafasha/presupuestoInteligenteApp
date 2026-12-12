@@ -10,10 +10,9 @@ const baseUrl = environment.socketUrl;
 })
 export class SocketService {
   private socket: Socket;
-  // URL de tu backend Node.js configurada en app.js
+  private usuarioIdActual: string | null = null; // 🌟 Guarda el UID para reconexiones automáticas
 
   constructor() {
-    // Inicializamos la conexión activando las credenciales de CORS heredadas de tu plantilla
     this.socket = io(baseUrl, {
       withCredentials: true,
       autoConnect: true
@@ -21,6 +20,11 @@ export class SocketService {
 
     this.socket.on('connect', () => {
       console.log('⚡ [WEBSOCKET]: Conectado exitosamente al backend de presupuestos.');
+      
+      // Si ya teníamos un usuario logueado (ej. tras una reconexión), lo unimos de nuevo a su sala
+      if (this.usuarioIdActual) {
+        this.emitirEvento('unirse-sala-usuario', this.usuarioIdActual);
+      }
     });
 
     this.socket.on('disconnect', () => {
@@ -29,9 +33,26 @@ export class SocketService {
   }
 
   /**
+   * 👤 UNIRSE A SALA PRIVADA DEL USUARIO
+   * Llamar desde el Dashboard/AppComponent o al hacer login/validarToken.
+   */
+  conectarSalaUsuario(usuarioId: string): void {
+    if (!usuarioId) return;
+    this.usuarioIdActual = usuarioId;
+    if (this.socket.connected) {
+      this.emitirEvento('unirse-sala-usuario', usuarioId);
+    }
+  }
+
+  /**
+   * 🚪 SALIR DE SALA (Al hacer Logout)
+   */
+  limpiarUsuario(): void {
+    this.usuarioIdActual = null;
+  }
+
+  /**
    * 📡 ESCUCHAR EVENTOS EN TIEMPO REAL
-   * Escucha un canal específico del backend y lo convierte en un Observable de Angular.
-   * @param nombreEvento Nombre del canal (ej: 'nueva-solicitud-entrante')
    */
   escucharEvento(nombreEvento: string): Observable<any> {
     return new Observable((subscriber) => {
@@ -39,7 +60,6 @@ export class SocketService {
         subscriber.next(data);
       });
 
-      // Manejador de limpieza automática cuando el componente se destruye
       return () => {
         this.socket.off(nombreEvento);
       };
@@ -48,9 +68,8 @@ export class SocketService {
 
   /**
    * 📤 EMITIR EVENTOS HACIA EL BACKEND
-   * Envía un payload de datos hacia el servidor Node.js.
    */
-  emitirEvento(nombreEvento: string, payload: any): void {
+  emitirEvento(nombreEvento: string, payload?: any): void {
     this.socket.emit(nombreEvento, payload);
   }
 }

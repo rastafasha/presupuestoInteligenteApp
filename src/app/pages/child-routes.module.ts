@@ -4,6 +4,7 @@ import { RolesViewComponent } from './conf/roles/roles-view/roles-view.component
 
 //pages
 import { DashboardComponent } from './dashboard/dashboard.component';
+import { ProfileComponent } from './profile/profile.component';
 import { UserProfileComponent } from './user-profile/user-profile.component';
 import { UsersComponent } from './users/users.component';
 import { BusquedaComponent } from './busqueda/busqueda.component';
@@ -50,7 +51,7 @@ const childRoutes: Routes = [
     //user
     { path: 'users', component: UsersComponent, data:{title:'Usuarios'} },
     { path: 'user/:id', component: UserProfileComponent, data:{title:'Detalle Usuario'} },
-    { path: 'user/edit/:id', component: UserProfileComponent, data:{title:'Editar Usuario'} },
+    { path: 'user/edit/:id', component: ProfileComponent, data:{title:'Editar Usuario'} },
     
 
     { path: 'search/:searchItem', component: UsersComponent, data:{title:'Buscar'} },

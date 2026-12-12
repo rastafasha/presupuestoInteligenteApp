@@ -17,14 +17,8 @@
 
                 <!-- menu superadmin y admin -->
 
-                <div *ngIf="user.role === 'SUPERADMIN' || user.role === 'ADMIN' || user.role === 'PARTNER' ">
+                <div *ngIf="user.role === 'SUPERADMIN' || user.role === 'ADMIN'  ">
 
-                    <!-- <li class="nav-item">
-                        <a class="nav-link collapsed cursor" routerLink="/dashboard/buscar" routerLinkActive="active">
-                            <i class="fa fa-search"></i>
-                            <span>Buscar</span>
-                        </a>
-                    </li> -->
                    
                     <li class="nav-item">
                         <a class="nav-link collapsed cursor" routerLink="/dashboard/clients" routerLinkActive="active">
@@ -49,7 +43,7 @@
                     
                     
                     <li class="nav-item">
-                        <a class="nav-link collapsed cursor" [routerLink]="['/dashboard/profile/', user.uid]" routerLinkActive="active">
+                        <a class="nav-link collapsed cursor" [routerLink]="['/dashboard/user/edit/', user.uid]" routerLinkActive="active">
                             <i class="fa fa-user"></i>
                             <span>Mi Cuenta</span>
                         </a>
@@ -58,6 +52,31 @@
                         <a class="nav-link collapsed cursor" routerLink="/dashboard/roles" routerLinkActive="active">
                             <i class="fa fa-cogs"> </i>
                             <span>Roles</span>
+                        </a>
+                    </li>
+                    <!-- End Payments Page Nav -->
+                </div>
+
+                <div *ngIf="user.role === 'PARTNER' ">
+
+                   
+                    <li class="nav-item">
+                        <a class="nav-link collapsed cursor" routerLink="/dashboard/clients" routerLinkActive="active">
+                            <i class="fa fa-users"></i>
+                            <span>Clientes</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link collapsed cursor" routerLink="/dashboard/vincular-whatsapp" routerLinkActive="active">
+                            <i class="fa fa-whatsapp"></i>
+                            <span>Vincular Whatsapp</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link collapsed cursor" [routerLink]="['/dashboard/user/edit/', user.uid]" routerLinkActive="active">
+                            <i class="fa fa-user"></i>
+                            <span>Mi Cuenta</span>
                         </a>
                     </li>
                     <!-- End Payments Page Nav -->
@@ -78,21 +97,6 @@
                 </div>
 
                 <!-- End Payments Page Nav -->
-                <!-- todos -->
-                <!-- <li class="nav-item">
-                    <a class="nav-link collapsed cursor" routerLink="/dashboard/help" routerLinkActive="active">
-                        <i class="fa fa-ambulance"></i>
-                        <span>Ayuda</span>
-                    </a>
-                </li> -->
-                <!-- End F.A.Q Page Nav -->
-
-                <!-- <li class="nav-item">
-                    <a class="nav-link collapsed cursor" routerLink="/dashboard/contact" routerLinkActive="active">
-                        <i class="fa fa-envelope"></i>
-                        <span>Contacto</span>
-                    </a>
-                </li> -->
 
                 <li class="nav-item">
                     <a class="nav-link collapsed cursor" (click)="logout()">

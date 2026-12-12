@@ -28,6 +28,7 @@ import { BusquedaComponent } from './busqueda/busqueda.component';
 import { ProjectModule } from './project/project.module';
 import { NotificacionesComponent } from './notificaciones/notificaciones.component';
 import { WhatsappComponent } from './whatsapp/whatsapp.component';
+import { ProfileComponent } from './profile/profile.component';
 
 @NgModule({ 
     declarations: [
@@ -39,7 +40,8 @@ import { WhatsappComponent } from './whatsapp/whatsapp.component';
         PagesComponent,
         BusquedaComponent,
         NotificacionesComponent,
-        WhatsappComponent
+        WhatsappComponent,
+        ProfileComponent
     ],
     exports: [
         DashboardComponent,
@@ -50,7 +52,8 @@ import { WhatsappComponent } from './whatsapp/whatsapp.component';
         PagesComponent,
         BusquedaComponent,
         NotificacionesComponent,
-        WhatsappComponent
+        WhatsappComponent,
+        ProfileComponent
     ], imports: [
         CommonModule,
         SharedModule,

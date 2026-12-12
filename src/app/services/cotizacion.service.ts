@@ -39,53 +39,79 @@ export class CotizacionService {
 
   constructor(private http: HttpClient) { }
 
+  get token(): string {
+    return localStorage.getItem('token') || '';
+  }
+
+  get headers() {
+    return {
+      headers: {
+        'x-token': this.token
+      }
+    }
+  }
+
+
   /**
    * 🔵 OBTENER HISTORIAL DE COTIZACIONES
-   * Trae todas las solicitudes registradas (Útil para la carga inicial de tu tabla propia)
-   * GET: /api/cotizaciones
+   * GET: /api/cotizaciones/historial
    */
   obtenerHistorialCotizaciones(): Observable<Cotizacion[]> {
-    return this.http.get<{ ok: boolean; cotizaciones: Cotizacion[] }>(`${this.baseUrlapi}/historial`).pipe(
+    return this.http.get<{ ok: boolean; cotizaciones: Cotizacion[] }>(
+      `${this.baseUrlapi}/historial`,
+      this.headers
+    ).pipe(
       map(response => response.cotizaciones)
     );
   }
 
+  /**
+   * 🔍 OBTENER COTIZACIONES POR CLIENTE
+   * GET: /api/cotizaciones/cliente/:clienteId
+   */
   obtenerCotizacionesPorCliente(clienteId: string): Observable<Cotizacion[]> {
-  return this.http.get<{ ok: boolean; cotizaciones: Cotizacion[] }>(`${this.baseUrlapi}/cliente/${clienteId}`).pipe(
-    // 🟢 LA CLAVE: Extraemos la propiedad 'cotizaciones' del JSON de respuesta
-    map(response => response.cotizaciones) 
-  );
-}
+    return this.http.get<{ ok: boolean; cotizaciones: Cotizacion[] }>(
+      `${this.baseUrlapi}/cliente/${clienteId}`,
+      this.headers
+    ).pipe(
+      map(response => response.cotizaciones)
+    );
+  }
 
-buscarClientePorCotizacion(cotId: string): Observable<any> {
-  return this.http.get<any>(`${this.baseUrlapi}/buscar-por-cotizacion/${cotId}`);
-}
+  /**
+   * 🔎 BUSCAR CLIENTE POR COTIZACIÓN
+   * GET: /api/cotizaciones/buscar-por-cotizacion/:cotId
+   */
+  buscarClientePorCotizacion(cotId: string): Observable<any> {
+    return this.http.get<any>(
+      `${this.baseUrlapi}/buscar-por-cotizacion/${cotId}`,
+      this.headers
+    );
+  }
 
   /**
    * 🚀 DISPARAR PROPUESTA COMERCIAL MANUAL
-   * Envía el payload calculado con el porcentaje de ganancia para que Node despache el correo o WhatsApp
    * POST: /api/cotizaciones/enviar-propuesta
    */
   enviarPropuestaComercial(
-  payload: PayloadIndividual | PayloadConsolidado // 🚀 CLAVE: Unión de tipos para silenciar el compilador
-): Observable<{ ok: boolean; msg: string; precioFinalVenta: number }> {
-  return this.http.post<{ ok: boolean; msg: string; precioFinalVenta: number }>(
-    `${this.baseUrlapi}/enviar-propuesta`, 
-    payload
-  );
-}
+    payload: PayloadIndividual | PayloadConsolidado
+  ): Observable<{ ok: boolean; msg: string; precioFinalVenta: number }> {
+    return this.http.post<{ ok: boolean; msg: string; precioFinalVenta: number }>(
+      `${this.baseUrlapi}/enviar-propuesta`,
+      payload,
+      this.headers
+    );
+  }
 
   /**
    * 🔍 AUXILIAR DE NEGOCIO: Operación matemática para calcular el precio final de venta.
-   * Al colocarlo en el servicio, centralizas la lógica comercial y mantienes limpio el componente.
    */
   calcularPrecioVenta(precioCosto: number, porcentajeGanancia: number): number {
     const costo = parseFloat(precioCosto.toString()) || 0;
     const margen = parseFloat(porcentajeGanancia.toString()) || 0;
-    
+
     if (margen <= 0) return costo;
-    
-    // Formula estándar: Costo * (1 + (Margen% / 100))
+
     return costo * (1 + (margen / 100));
   }
 }
