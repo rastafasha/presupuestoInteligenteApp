@@ -162,7 +162,17 @@
 
           <!-- 🚀 Subtabla 2: Análisis del Scraper Filtrado -->
           <!-- ===== ANÁLISIS DEL SCRAPER Y MÁRGENES DE VENTA ===== -->
-          <h5 class="mt-4">Análisis del Scraper y Márgenes de Venta</h5>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Análisis del Scraper y Márgenes de Venta</h5>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              (click)="agregarOfertaManual()"
+              *ngIf="cotizacionSeleccionada"
+            >
+              <i class="fa fa-plus me-1"></i> Agregar oferta manual
+            </button>
+          </div>
           <div class="table-responsive">
             <table class="table table-hover align-middle">
               <thead class="table-light">
@@ -192,26 +202,139 @@
                   <td>
                     <span class="badge bg-light text-dark border">{{ prov.productoAsociado || 'General' }}</span>
                   </td>
-                  <td class="fw-semibold">{{ prov.nombreProveedor }}</td>
-                  <td>{{ prov.precioCosto | currency:'USD':'symbol':'1.2-2' }}</td>
+                  <!-- Columna: Proveedor Encontrado -->
                   <td>
-                    <!-- 🌟 EL INPUT SE DESBLOQUEA: Ya responde de forma reactiva al estado del emoji -->
-                    <input type="number" class="form-control form-control-sm text-center mx-auto"
-                      style="width: 80px; font-weight: bold;" [(ngModel)]="prov.porcentajeGanancia"
-                      (input)="calcularPrecioVenta(prov)" [disabled]="!prov.seleccionado">
+                  <ng-container *ngIf="prov.esManual; else nombreFijo">
+                    <div class="d-flex flex-column gap-1">
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        placeholder="Nombre tienda / proveedor..."
+                        [(ngModel)]="prov.nombreProveedor"
+                      />
+                      <input
+                        type="url"
+                        class="form-control form-control-sm text-muted"
+                        placeholder="https://mercadolibre.com.ve..."
+                        [(ngModel)]="prov.urlOrigen"
+                      />
+                    </div>
+                  </ng-container>
+                  <ng-template #nombreFijo>
+                    {{ prov.nombreProveedor }}
+                  </ng-template>
+                </td>
+                  <!-- Columna: Costo Base (Editable cuando es $0 o si el usuario ajusta precio) -->
+                    <td>
+                      <div class="input-group input-group-sm" style="min-width: 110px;">
+                        <span class="input-group-text">$</span>
+                        <input
+                          type="number"
+                          class="form-control"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          [(ngModel)]="prov.precioCosto"
+                          (ngModelChange)="calcularPrecioVenta(prov)"
+                          [ngClass]="{ 'border-warning bg-warning-subtle': !prov.precioCosto || prov.precioCosto <= 0 }"
+                          title="Puedes editar el costo base manualmente"
+                        />
+                      </div>
+                    </td>
+                  <!-- Columna: % Ganancia -->
+                  <td>
+                    <div class="input-group input-group-sm" style="min-width: 95px;">
+                      <input
+                        type="number"
+                        class="form-control"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        [(ngModel)]="prov.porcentajeGanancia"
+                        (ngModelChange)="calcularPrecioVenta(prov)"
+                        [disabled]="!prov.seleccionado && (!prov.precioCosto || prov.precioCosto <= 0)"
+                      />
+                      <span class="input-group-text">%</span>
+                    </div>
                   </td>
-                  <td class="fw-bold" style="color: #6f42c1;">
-                    {{ (prov.precioVentaFinal || prov.precioCosto) | currency:'USD':'symbol':'1.2-2' }}
+                  <!-- Columna: Precio Venta Final -->
+                  <td class="fw-bold text-success">
+                    {{ (prov.precioVentaFinal ?? prov.precioCosto ?? 0) | currency:'USD':'symbol':'1.2-2' }}
                   </td>
+                  <!-- Columna: Acción (Enlace + Botón Duplicar) -->
+                  <!-- ÚNICA Columna de Acción (Conserva IG/TikTok/ML/Web + Duplicar + Eliminar) -->
                   <td class="text-center">
-                    <a *ngIf="prov.urlOrigen?.includes('instagram.com')" [href]="prov.urlOrigen" target="_blank"
-                      class="btn btn-sm btn-outline-danger me-1">📸 IG</a>
-                    <a *ngIf="prov.urlOrigen?.includes('tiktok.com')" [href]="prov.urlOrigen" target="_blank"
-                      class="btn btn-sm btn-outline-dark me-1">🎵 TikTok</a>
-                    <a *ngIf="!prov.urlOrigen?.includes('instagram.com') && !prov.urlOrigen?.includes('tiktok.com')"
-                      [href]="prov.urlOrigen || '#'" target="_blank" class="btn btn-sm btn-outline-secondary me-1">🌐
-                      Web</a>
+                    <div class="d-flex justify-content-center align-items-center gap-1">
+                      <!-- Botones dinámicos según la plataforma -->
+                      <ng-container *ngIf="prov.urlOrigen">
+                        <a
+                          *ngIf="prov.urlOrigen.includes('instagram.com')"
+                          [href]="prov.urlOrigen"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-sm btn-outline-danger"
+                          title="Ver en Instagram"
+                        >
+                          📸 IG
+                        </a>
+
+                        <a
+                          *ngIf="prov.urlOrigen.includes('tiktok.com')"
+                          [href]="prov.urlOrigen"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-sm btn-outline-dark"
+                          title="Ver en TikTok"
+                        >
+                          🎵 TikTok
+                        </a>
+
+                        <a
+                          *ngIf="prov.urlOrigen.includes('mercadolibre.')"
+                          [href]="prov.urlOrigen"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-sm btn-outline-warning text-dark"
+                          title="Ver en Mercado Libre"
+                        >
+                          🟡 ML
+                        </a>
+
+                        <a
+                          *ngIf="!prov.urlOrigen.includes('instagram.com') && !prov.urlOrigen.includes('tiktok.com') && !prov.urlOrigen.includes('mercadolibre.')"
+                          [href]="prov.urlOrigen"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-sm btn-outline-secondary"
+                          title="Abrir sitio web"
+                        >
+                          🌐 Web
+                        </a>
+                      </ng-container>
+
+                      <!-- Botón Duplicar -->
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-info"
+                        (click)="duplicarOferta(prov)"
+                        title="Duplicar fila para cotizar otro proveedor"
+                      >
+                        <i class="fa fa-copy"></i>
+                      </button>
+
+                      <!-- Botón Eliminar (solo en filas manuales/duplicadas) -->
+                      <button
+                        *ngIf="prov.esManual"
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        (click)="eliminarOferta(prov)"
+                        title="Eliminar esta opción manual"
+                      >
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </div>
                   </td>
+                  
                 </tr>
 
                 <tr *ngIf="!proveedoresFiltrados?.length">
@@ -222,7 +345,14 @@
               </tbody>
             </table>
           </div>
-
+          <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded border" *ngIf="hayProveedoresSeleccionados()">
+          <span class="fw-semibold text-secondary">
+            Total seleccionado ({{ obtenerCantidadSeleccionados() }} ítems):
+          </span>
+          <span class="fs-5 fw-bold text-success">
+            {{ obtenerTotalConsolidado() | currency:'USD':'symbol':'1.2-2' }}
+          </span>
+        </div>
           <!-- BOTÓN GLOBAL DE CONSOLIDACIÓN (Abajo a la derecha) -->
           <div class="d-flex justify-content-end my-3" *ngIf="cotizacionSeleccionada?.estado !== 'enviado'">
             <button class="btn btn-success px-4 py-2 shadow-sm d-flex align-items-center gap-2"

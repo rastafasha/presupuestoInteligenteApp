@@ -12,7 +12,7 @@
                     </ol>
                 </nav>
             </div>
-            <div class="right shadow animated fadeIn">
+            <div class="right shadow animated fadeInUp rounded p-3">
                 <p>Bienvenido: {{user.username}}!</p>
                 
                 <span class="badge bg-dark" *ngIf="user.role === 'SUPERADMIN'">SuperAdmin</span>
@@ -42,6 +42,7 @@
         <!-- acceso iconos -->
         <!-- <app-menuiconos></app-menuiconos> -->
         <!-- acceso iconos -->
+         <h3>Registros recientes</h3>
         <app-project-list [displaycomponent]="displaycomponent" [limit]="limit"></app-project-list>
 
         <!-- End Page Title -->

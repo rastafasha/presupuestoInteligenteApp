@@ -90,7 +90,7 @@ export class ClienteService {
    * DELETE: /api/clientes/:id
    */
   eliminarCliente(id: string): Observable<string> {
-    return this.http.delete<{ ok: boolean; msg: string }>(`${this.baseUrlapi}/borrar/${id}`).pipe(
+    return this.http.delete<{ ok: boolean; msg: string }>(`${this.baseUrlapi}/borrar/${id}`, this.headers).pipe(
       map(response => response.msg)
     );
   }

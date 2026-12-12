@@ -6,9 +6,9 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/services/auth.service';
-import { CotizacionService } from 'src/app/services/cotizacion.service';
 import { SocketService } from 'src/app/services/socket.service';
 import Swal from 'sweetalert2';
+import { CotizacionService, PayloadConsolidado } from 'src/app/services/cotizacion.service';
 
 declare var bootstrap: any;
 
@@ -54,6 +54,7 @@ export class ProjectEditComponent implements OnInit, OnChanges, OnDestroy {
     this.socketSub = this.socketService.escucharEvento('nueva-solicitud-entrante')
       .subscribe((nuevaCot: any) => {
         const clienteIdActual = this.projectSeleccionado?._id;
+        nuevaCot._id = nuevaCot._id || nuevaCot.cotizacionId;
 
         if (clienteIdActual && nuevaCot.cliente?.id === clienteIdActual) {
           console.log('🚀 [SOCKET]: Nueva cotización en vivo:', nuevaCot);
@@ -198,11 +199,81 @@ export class ProjectEditComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
+    /**
+   * Duplica una oferta existente para cotizar otro proveedor o variante del mismo artículo
+   */
+  duplicarOferta(proveedor: any): void {
+    if (!this.cotizacionSeleccionada) return;
+    if (!this.cotizacionSeleccionada.proveedoresEncontrados) {
+      this.cotizacionSeleccionada.proveedoresEncontrados = [];
+    }
+
+    const nuevaOferta = {
+      nombreProveedor: `${proveedor.nombreProveedor} (Alt.)`,
+      precioCosto: 0,
+      porcentajeGanancia: proveedor.porcentajeGanancia || 0,
+      precioVentaFinal: 0,
+      urlOrigen: proveedor.urlOrigen || '',
+      contactoProveedor: 'Manual',
+      productoAsociado: proveedor.productoAsociado || this.filtroArticuloSeleccionado || 'Artículo Solicitado',
+      seleccionado: true,
+      esManual: true // Permite editar el nombre del proveedor directamente en la fila
+    };
+
+    const index = this.cotizacionSeleccionada.proveedoresEncontrados.indexOf(proveedor);
+    if (index > -1) {
+      this.cotizacionSeleccionada.proveedoresEncontrados.splice(index + 1, 0, nuevaOferta);
+    } else {
+      this.cotizacionSeleccionada.proveedoresEncontrados.push(nuevaOferta);
+    }
+  }
+
+  /**
+   * Agrega una fila en blanco vinculada al artículo filtrado (o al primero de la solicitud)
+   */
+  agregarOfertaManual(): void {
+    if (!this.cotizacionSeleccionada) return;
+    if (!this.cotizacionSeleccionada.proveedoresEncontrados) {
+      this.cotizacionSeleccionada.proveedoresEncontrados = [];
+    }
+
+    const articuloPorDefecto =
+      this.filtroArticuloSeleccionado ||
+      this.cotizacionSeleccionada.articulosDetallados?.[0]?.productoDetalle ||
+      this.cotizacionSeleccionada.productoSolicitado ||
+      'Artículo Solicitado';
+
+    this.cotizacionSeleccionada.proveedoresEncontrados.push({
+      nombreProveedor: '',
+      precioCosto: 0,
+      porcentajeGanancia: 0,
+      precioVentaFinal: 0,
+      urlOrigen: '',
+      contactoProveedor: 'Manual',
+      productoAsociado: articuloPorDefecto,
+      seleccionado: true,
+      esManual: true
+    });
+  }
+
+  /**
+   * Elimina una fila de oferta (manual o duplicada) de la tabla actual
+   */
+  eliminarOferta(proveedor: any): void {
+    if (!this.cotizacionSeleccionada?.proveedoresEncontrados) return;
+
+    const index = this.cotizacionSeleccionada.proveedoresEncontrados.indexOf(proveedor);
+    if (index > -1) {
+      this.cotizacionSeleccionada.proveedoresEncontrados.splice(index, 1);
+    }
+  }
+
+
   calcularPrecioVenta(proveedor: any): void {
-    if (!proveedor || !proveedor.precioCosto) return;
-    const costoBase = parseFloat(proveedor.precioCosto);
+    if (!proveedor) return;
+    const costoBase = parseFloat(proveedor.precioCosto) || 0;
     const margen = parseFloat(proveedor.porcentajeGanancia) || 0;
-    proveedor.precioVentaFinal = costoBase * (1 + (margen / 100));
+    proveedor.precioVentaFinal = Number((costoBase * (1 + (margen / 100))).toFixed(2));
   }
 
   /**
@@ -227,49 +298,206 @@ export class ProjectEditComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * 🚀 NUEVA FUNCIÓN CONSOLIDADA: Despacha las ofertas elegidas por checkbox en bloque
+   * Busca la cantidad solicitada en articulosDetallados para un productoAsociado
    */
-  despacharPresupuestoConsolidado(): void {
+  obtenerCantidadArticulo(productoAsociado: string): number {
+    if (!this.cotizacionSeleccionada?.articulosDetallados?.length || !productoAsociado) {
+      return 1;
+    }
+    const nombreBuscado = productoAsociado.toLowerCase().trim();
+    const match = this.cotizacionSeleccionada.articulosDetallados.find((art: any) => {
+      const detalle = (art.productoDetalle || '').toLowerCase().trim();
+      return detalle.includes(nombreBuscado) || nombreBuscado.includes(detalle);
+    });
+    return match?.cantidad ? Number(match.cantidad) : 1;
+  }
+
+  /**
+   * Calcula el subtotal acumulado de todas las ofertas marcadas con checkbox
+   */
+  obtenerTotalConsolidado(): number {
+    const seleccionados = this.cotizacionSeleccionada?.proveedoresEncontrados?.filter((p: any) => p.seleccionado) || [];
+    return seleccionados.reduce((acc: number, p: any) => {
+      const cantidad = this.obtenerCantidadArticulo(p.productoAsociado);
+      const precioUnitario = parseFloat(p.precioVentaFinal ?? p.precioCosto) || 0;
+      return acc + (precioUnitario * cantidad);
+    }, 0);
+  }
+
+  /**
+   * 🚀 DESPACHO CONSOLIDADO CON RESUMEN DETALLADO DE VERIFICACIÓN
+   */
+    despacharPresupuestoConsolidado(): void {
     if (!this.cotizacionSeleccionada) return;
 
-    // Filtramos únicamente las filas que el usuario marcó con el checkbox
-    const seleccionados = this.cotizacionSeleccionada.proveedoresEncontrados.filter((p: any) => p.seleccionado);
+    const cotizacionIdReal = this.cotizacionSeleccionada._id || this.cotizacionSeleccionada.cotizacionId;
+    if (!cotizacionIdReal) {
+      Swal.fire('Error', 'No se encontró el ID de la cotización. Recarga la ficha e intenta de nuevo.', 'error');
+      return;
+    }
 
-    const payload = {
-      cotizacionId: this.cotizacionSeleccionada._id,
-      canalEnvio: this.cotizacionSeleccionada.canalEntrada,
-      ofertasElegidas: seleccionados.map((p: any) => ({
-        articulo: p.productoAsociado || 'Artículo Solicitado',
+    const seleccionados = (this.cotizacionSeleccionada.proveedoresEncontrados || []).filter((p: any) => p.seleccionado);
+
+    if (seleccionados.length === 0) {
+      Swal.fire('Selección vacía', 'Marca al menos una oferta con el checkbox antes de enviar.', 'warning');
+      return;
+    }
+
+    // Validar que no haya precios en $0 (por ejemplo, enlaces de fallback sin precio)
+    const tienePrecioCero = seleccionados.some((p: any) => (parseFloat(p.precioVentaFinal ?? p.precioCosto) || 0) <= 0);
+    if (tienePrecioCero) {
+      Swal.fire(
+        'Precio en $0.00 detectado',
+        'Una de las opciones seleccionadas tiene costo $0.00. Ingresa un costo válido o desmárcala antes de enviar.',
+        'warning'
+      );
+      return;
+    }
+
+    const faltaNombreProveedor = seleccionados.some((p: any) => !p.nombreProveedor || p.nombreProveedor.trim() === '');
+    if (faltaNombreProveedor) {
+      Swal.fire(
+        'Falta nombre de proveedor',
+        'Escribe el nombre del proveedor en todas las opciones manuales marcadas antes de enviar.',
+        'warning'
+      );
+      return;
+    }
+
+    // Construimos las ofertas aplicando cantidad y redondeo limpio a 2 decimales
+    const ofertasElegidas = seleccionados.map((p: any) => {
+      const cantidad = this.obtenerCantidadArticulo(p.productoAsociado);
+      const precioUnitario = parseFloat(p.precioVentaFinal ?? p.precioCosto) || 0;
+      const subtotalVenta = Number((precioUnitario * cantidad).toFixed(2));
+
+      return {
+        articulo: cantidad > 1 ? `${cantidad}x ${p.productoAsociado}` : (p.productoAsociado || 'Artículo Solicitado'),
         proveedor: p.nombreProveedor,
-        costo: p.precioCosto,
-        gananciaAplicada: p.porcentajeGanancia || 0,
-        precioVenta: p.precioVentaFinal || p.precioCosto
-      }))
-    };
+        costo: Number(p.precioCosto) || 0,
+        gananciaAplicada: Number(p.porcentajeGanancia) || 0,
+        precioVenta: subtotalVenta
+      };
+    });
+
+    const totalGeneral = ofertasElegidas.reduce((sum: number, item: any) => sum + item.precioVenta, 0);
+    const correoExistente = (this.projectSeleccionado?.correo || '').trim();
+    const canalEnvio: 'whatsapp' | 'correo' = 'correo'; // Siempre priorizamos envío formal por correo
+
+    // Construimos la tabla HTML del resumen para auditar antes del envío
+    const filasResumenHtml = ofertasElegidas.map((item: any) => `
+      <tr>
+        <td style="text-align:left; padding:6px; border-bottom:1px solid #eee;">
+          <strong>${item.articulo}</strong><br>
+          <small style="color:#666;">Prov: ${item.proveedor} (+${item.gananciaAplicada}%)</small>
+        </td>
+        <td style="text-align:right; padding:6px; border-bottom:1px solid #eee; font-weight:600;">
+          $${item.precioVenta.toFixed(2)}
+        </td>
+      </tr>
+    `).join('');
+
+    // Si no tiene correo en la ficha, incluimos un input dentro del resumen
+    const bloqueCorreoHtml = correoExistente
+      ? `<p style="margin-bottom:8px;">
+           <strong>Cliente:</strong> ${this.projectSeleccionado?.nombre || 'Cliente'}<br>
+           <strong>Enviar presupuesto a:</strong> <span style="color:#0d6efd;">${correoExistente}</span>
+         </p>`
+      : `<div style="margin-bottom:10px; text-align:left;">
+           <p style="margin-bottom:4px;"><strong>Cliente:</strong> ${this.projectSeleccionado?.nombre || 'Cliente'} (Entró por WhatsApp)</p>
+           <label for="swal-input-correo" style="font-size:13px; font-weight:600; color:#d97706;">
+             ⚠️ Este cliente no tiene correo registrado. Ingrésalo para enviarle la cotización:
+           </label>
+           <input id="swal-input-correo" type="email" class="swal2-input" style="width:100%; margin:6px 0 0 0; font-size:14px;" placeholder="cliente@empresa.com">
+         </div>`;
+
+    const htmlResumen = `
+      <div style="text-align:left; font-size:14px;">
+        ${bloqueCorreoHtml}
+        <table style="width:100%; border-collapse:collapse; margin:10px 0;">
+          <thead>
+            <tr style="background:#f8f9fa;">
+              <th style="text-align:left; padding:6px;">Artículo / Proveedor</th>
+              <th style="text-align:right; padding:6px;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasResumenHtml}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td style="text-align:left; padding:8px 6px; font-weight:bold;">TOTAL A ENVIAR:</td>
+              <td style="text-align:right; padding:8px 6px; font-weight:bold; color:#28a745; font-size:16px;">
+                $${totalGeneral.toFixed(2)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
 
     Swal.fire({
-      title: '¿Despachar Presupuesto Consolidado?',
-      text: `Se empaquetarán ${seleccionados.length} ofertas seleccionadas en un único envío comercial vía ${payload.canalEnvio.toUpperCase()}.`,
-      icon: 'question',
+      title: 'Resumen de Propuesta Comercial',
+      html: htmlResumen,
+      icon: 'info',
+      target: document.getElementById('editProject') || document.body, // <-- EVITA EL BLOQUEO DE FOCO DE BOOTSTRAP
       showCancelButton: true,
       confirmButtonColor: '#28a745',
-      confirmButtonText: 'Sí, enviar ahora'
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Confirmar y Enviar por Correo',
+      cancelButtonText: 'Revisar',
+      didOpen: () => {
+        const inputEl = document.getElementById('swal-input-correo') as HTMLInputElement;
+        if (inputEl) {
+          inputEl.focus(); // <-- Pone el cursor listo para escribir
+        }
+      },
+      preConfirm: () => {
+        if (correoExistente) return correoExistente;
+
+        const inputEl = document.getElementById('swal-input-correo') as HTMLInputElement;
+        const correoIngresado = (inputEl?.value || '').trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!correoIngresado || !emailRegex.test(correoIngresado)) {
+          Swal.showValidationMessage('Por favor ingresa un correo electrónico válido');
+          return false;
+        }
+        return correoIngresado;
+      }
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result.isConfirmed && result.value) {
+        const correoDestino = result.value;
+
+        const payload: any = {
+          cotizacionId: cotizacionIdReal,
+          canalEnvio,
+          correoDestino,
+          ofertasElegidas
+        };
+
+        this.isLoading = true;
         this.cotizacionService.enviarPropuestaComercial(payload).subscribe({
           next: (res: any) => {
+            this.isLoading = false;
+            if (this.projectSeleccionado && !this.projectSeleccionado.correo) {
+              this.projectSeleccionado.correo = correoDestino;
+            }
             Swal.fire('¡Enviado con Éxito!', res.msg, 'success');
             this.cotizacionSeleccionada.estado = 'enviado';
+            this.cotizacionSeleccionada.precioFinalVenta = totalGeneral;
             this.cerrarModal();
           },
           error: (err) => {
+            this.isLoading = false;
             console.error(err);
-            Swal.fire('Error', 'Hubo un inconveniente al procesar el despacho por lote.', 'error');
+            const msgError = err.error?.msg || 'Hubo un inconveniente al procesar el envío por correo.';
+            Swal.fire('Error al enviar', msgError, 'error');
           }
         });
       }
     });
   }
+
 
   cerrarModal(): void {
     const modalElement = document.getElementById('editProject');

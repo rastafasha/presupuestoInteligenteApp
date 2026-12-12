@@ -47,7 +47,7 @@
                     <div class="card-body">
                         <pagination-controls (pageChange)="p = $event"></pagination-controls>
 
-                        <div class="contenido ">
+                        <div class="contenido mb-3">
                             <div class="item "
                                 *ngFor="let project of clientes |  paginate: { itemsPerPage: count, currentPage: p }">
                                 <app-projectitem [project]="project" (onEditProject)="onEditProject($event)"

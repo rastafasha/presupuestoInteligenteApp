@@ -18,8 +18,13 @@ export class ProjectitemComponent implements OnInit {
   @Output() onEditProject = new EventEmitter<Cliente>();
   @Output() selectedProject: Cliente;
 
+  showDetails: boolean = false;
  
   ngOnInit(): void {
+  }
+
+  toggleDetails(): void {
+    this.showDetails = !this.showDetails;
   }
 
   togglePresentation() {
