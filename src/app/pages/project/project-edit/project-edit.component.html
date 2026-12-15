@@ -125,6 +125,45 @@
             </div>
           </div>
 
+          <div *ngIf="cotizacionSeleccionada?.imagenAdjuntaUrl || (cotizacionSeleccionada?.deteccionesVision?.length ?? 0) > 0"
+              class="card border-primary border-opacity-25 bg-light mb-3 shadow-sm">
+            <div class="card-body py-2 px-3">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="fw-bold text-primary small">
+                  <i class="fa fa-eye me-1"></i> Análisis Visual (Roboflow Computer Vision)
+                </span>
+                <span class="badge bg-primary">
+                  {{ cotizacionSeleccionada?.deteccionesVision?.length || 0 }} objeto(s) detectado(s)
+                </span>
+              </div>
+
+              <div class="row align-items-center g-2">
+                <!-- Miniatura de la foto adjunta (si existe URL) -->
+                <div class="col-md-3" *ngIf="cotizacionSeleccionada?.imagenAdjuntaUrl">
+                  <a [href]="cotizacionSeleccionada.imagenAdjuntaUrl" target="_blank" title="Ver imagen original">
+                    <img [src]="cotizacionSeleccionada.imagenAdjuntaUrl"
+                        alt="Imagen del artículo"
+                        class="img-fluid rounded border"
+                        style="max-height: 95px; width: 100%; object-fit: cover;">
+                  </a>
+                </div>
+
+                <!-- Etiquetas y confianza detectadas por Roboflow -->
+                <div [ngClass]="cotizacionSeleccionada?.imagenAdjuntaUrl ? 'col-md-9' : 'col-12'">
+                  <div class="small text-muted mb-1">Artículos identificados en la imagen:</div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <span *ngFor="let det of cotizacionSeleccionada?.deteccionesVision"
+                          class="badge bg-white text-dark border border-secondary-subtle px-2 py-1 shadow-sm">
+                      🏷️ <strong>{{ det.etiqueta | titlecase }}</strong>
+                      <span class="text-success ms-1">({{ det.confianza }}%)</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 👆 FIN DEL BLOQUE DE VISIÓN ARTIFICIAL 👆 -->
+
           <!-- Subtabla 1: Artículos Solicitados con Filtro Interactivo -->
           <h5>Artículos Solicitados (Pulsa uno para filtrar los costos de internet)</h5>
           <table class="table table-hover">
