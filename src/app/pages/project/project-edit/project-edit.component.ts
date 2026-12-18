@@ -199,9 +199,25 @@ export class ProjectEditComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-    /**
-   * Duplica una oferta existente para cotizar otro proveedor o variante del mismo artículo
-   */
+  obtenerImagenProducto(nombreProducto: string, imagenDirecta?: string): string | null {
+    if (imagenDirecta && imagenDirecta.startsWith('http')) return imagenDirecta;
+
+    const nombreLimpio = (nombreProducto || '').toLowerCase().trim();
+
+    // 1. Buscar en las ofertas del scraper asociadas a este artículo
+    const provMatch = this.cotizacionSeleccionada?.proveedoresEncontrados?.find((p: any) => {
+      const prodProv = (p.productoAsociado || '').toLowerCase().trim();
+      return p.imagenUrl && (prodProv === nombreLimpio || prodProv.includes(nombreLimpio) || nombreLimpio.includes(prodProv));
+    });
+    if (provMatch?.imagenUrl) return provMatch.imagenUrl;
+
+    // 2. Fallback a la imagen principal de la cotización
+    return this.cotizacionSeleccionada?.imagenAdjuntaUrl || null;
+  }
+
+  /**
+ * Duplica una oferta existente para cotizar otro proveedor o variante del mismo artículo
+ */
   duplicarOferta(proveedor: any): void {
     if (!this.cotizacionSeleccionada) return;
     if (!this.cotizacionSeleccionada.proveedoresEncontrados) {
@@ -327,7 +343,7 @@ export class ProjectEditComponent implements OnInit, OnChanges, OnDestroy {
   /**
    * 🚀 DESPACHO CONSOLIDADO CON RESUMEN DETALLADO DE VERIFICACIÓN
    */
-    despacharPresupuestoConsolidado(): void {
+  despacharPresupuestoConsolidado(): void {
     if (!this.cotizacionSeleccionada) return;
 
     const cotizacionIdReal = this.cotizacionSeleccionada._id || this.cotizacionSeleccionada.cotizacionId;
