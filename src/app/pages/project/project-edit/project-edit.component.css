@@ -83,3 +83,13 @@
         font-size: 50px;
     transform: translate(0px, -8px);
 }
+
+/* Expansión limpia del modal para vista de análisis y capturas */
+::ng-deep #editProject .modal-dialog {
+    max-width: 92vw !important;
+    width: 1280px;
+}
+
+::ng-deep #editProject .modal-body {
+    padding: 1.5rem 2rem;
+}
